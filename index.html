@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Casa do Stream | Onde a Diversão Acontece</title>
+    <!-- Carrega o Tailwind CSS para estilização rápida e responsiva -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Define a fonte Inter como padrão */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0d1117; /* Fundo escuro */
+            color: #e5e7eb; /* Cor do texto claro */
+        }
+
+        /* Efeito de destaque para elementos interativos, simulando neon */
+        .neon-hover {
+            transition: all 0.3s ease;
+            box-shadow: none;
+        }
+        .neon-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 10px rgba(124, 58, 237, 0.7), 0 0 20px rgba(124, 58, 237, 0.5); /* Sombra roxa neon */
+            border-color: #8b5cf6;
+        }
+
+        /* Estilo para o botão 'AO VIVO' */
+        .live-tag {
+            background-color: #ef4444;
+            animation: pulse-red 2s infinite;
+        }
+
+        /* Animação para o 'AO VIVO' */
+        @keyframes pulse-red {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        /* Custom scrollbar style */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1f2937;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #8b5cf6;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a78bfa;
+        }
+
+        /* Estilos do Chat Flutuante */
+        #chat-widget {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+        #chat-panel {
+            width: 350px;
+            height: 450px;
+            background-color: #1f2937;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+            display: none;
+            flex-direction: column;
+        }
+        
+        /* Ajuste de responsividade do painel de chat para telas menores que 640px (mobile) */
+        @media (max-width: 640px) {
+            #chat-panel {
+                width: 90vw;
+                height: 80vh; 
+                right: 5vw;
+                bottom: 10vh;
+            }
+            #chat-toggle-button {
+                bottom: 10px !important;
+                right: 10px !important;
+            }
+        }
+
+        .chat-message-ai {
+            background-color: #374151;
+            border-radius: 10px 10px 10px 0;
+        }
+
+        .chat-message-user {
+            background-color: #8b5cf6;
+            border-radius: 10px 10px 0 10px;
+        }
+
+        /* Estilos para o Modal de Autenticação */
+        #auth-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            display: none; /* Escondido por padrão */
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+
+        #auth-container {
+            width: 90%;
+            max-width: 450px;
+            background-color: #1f2937;
+            border-radius: 12px;
+            box-shadow: 0 0 25px rgba(124, 58, 237, 0.5);
+        }
+
+        /* Estilo para a Notificação Flutuante */
+        #notification-box {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 3000;
+            min-width: 250px;
+            max-width: 90%;
+            padding: 12px 20px;
+            border-radius: 8px;
+            color: white;
+            opacity: 0;
+            transition: opacity 0.3s ease-in-out;
+        }
+        .notification-show {
+            opacity: 1;
+        }
+        .notification-error {
+            background-color: #dc2626; /* Vermelho */
+        }
+        .notification-success {
+            background-color: #10b981; /* Verde */
+        }
+    </style>
+</head>
+<body class="bg-gray-900 min-h-screen">
+
+    <!-- Notificação Flutuante -->
+    <div id="notification-box" class="shadow-xl"></div>
+
+    <!-- Modal de Autenticação -->
+    <div id="auth-modal">
+        <div id="auth-container">
+            <!-- Header e Botão Fechar -->
+            <div class="flex justify-between items-center p-4 border-b border-gray-700">
+                <h2 class="text-xl font-bold text-gray-50">Autenticação</h2>
+                <button onclick="closeAuthModal()" class="text-gray-400 hover:text-white">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+
+            <!-- Abas -->
+            <div class="flex border-b border-gray-700">
+                <button id="tab-login" onclick="showTab('login')" class="flex-1 py-3 text-center text-sm font-semibold border-b-2 border-indigo-500 text-indigo-400 hover:text-indigo-300">
+                    Login
+                </button>
+                <button id="tab-register" onclick="showTab('register')" class="flex-1 py-3 text-center text-sm font-semibold border-b-2 border-transparent text-gray-400 hover:text-white">
+                    Cadastro
+                </button>
+            </div>
+            
+            <div class="p-6">
+                <!-- Formulário de Login -->
+                <form id="login-form" class="auth-tab">
+                    <div class="mb-4">
+                        <label for="login-email" class="block text-sm font-medium mb-1 text-gray-300">E-mail</label>
+                        <input type="email" id="login-email" required class="w-full p-3 bg-gray-800 border border-gray-700 rounded-lg text-white focus:ring-indigo-500 focus:border-indigo-500">
+                    </div>
+                    <div class="mb-6">
+                        <label for="login-password" class="block text-sm font-medium mb-1 text-gray-300">Senha</label>
+                        <input type="password" id="login-password" required class="w-full p-3 bg-gray-800 border border-gray-700 rounded-lg text-white focus:ring-indigo-500 focus:border-indigo-500">
+                    </div>
+                    <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl neon-hover">
+                        Entrar
+                    </button>
+                </form>
+
+                <!-- Formulário de Cadastro (Inicialmente oculto) -->
+                <form id="register-form" class="auth-tab hidden">
+                    <div class="mb-4">
+                        <label for="register-email" class="block text-sm font-medium mb-1 text-gray-300">E-mail</label>
+                        <input type="email" id="register-email" required class="w-full p-3 bg-gray-800 border border-gray-700 rounded-lg text-white focus:ring-indigo-500 focus:border-indigo-500">
+                    </div>
+                    <div class="mb-6">
+                        <label for="register-password" class="block text-sm font-medium mb-1 text-gray-300">Senha (mín. 6 caracteres)</label>
+                        <input type="password" id="register-password" required class="w-full p-3 bg-gray-800 border border-gray-700 rounded-lg text-white focus:ring-indigo-500 focus:border-indigo-500">
+                    </div>
+                    <button type="submit" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 rounded-xl neon-hover">
+                        Cadastrar
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Cabeçalho e Navegação Principal -->
+    <header class="bg-gray-800 shadow-xl sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <!-- Logo -->
+                <div class="flex-shrink-0">
+                    <span class="text-3xl font-extrabold text-purple-400">
+                        C<span class="text-indigo-400">S</span>.
+                    </span>
+                    <span class="text-xl font-bold tracking-tight hidden sm:inline text-gray-200">
+                         Casa do Stream
+                    </span>
+                </div>
+
+                <!-- Links de Navegação (Desktop) -->
+                <nav class="hidden md:flex space-x-6">
+                    <a href="#" class="text-gray-300 hover:text-purple-400 px-3 py-2 text-sm font-medium neon-hover rounded-lg">Início</a>
+                    <a href="#live" class="text-gray-300 hover:text-purple-400 px-3 py-2 text-sm font-medium neon-hover rounded-lg">Ao Vivo</a>
+                    <a href="#categorias" class="text-gray-300 hover:text-purple-400 px-3 py-2 text-sm font-medium neon-hover rounded-lg">Categorias</a>
+                    <a href="#comunidade" class="text-gray-300 hover:text-purple-400 px-3 py-2 text-sm font-medium neon-hover rounded-lg">Comunidade</a>
+                </nav>
+
+                <!-- Botão de Ação / Menu de Usuário -->
+                <div class="flex items-center space-x-4">
+                    <input type="text" placeholder="Buscar streams..." class="hidden sm:block bg-gray-700 text-gray-300 rounded-full py-1.5 px-4 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none transition-colors duration-200">
+                    
+                    <!-- Botão de Login/Cadastro (Visível quando deslogado) -->
+                    <button id="auth-button" onclick="openAuthModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 px-4 rounded-xl shadow-lg neon-hover text-sm">
+                        Entrar / Cadastrar
+                    </button>
+
+                    <!-- Menu de Usuário (Visível quando logado) -->
+                    <div id="user-menu" class="relative hidden">
+                        <button id="user-dropdown-toggle" class="flex items-center space-x-2 bg-purple-600 hover:bg-purple-700 p-2 rounded-full text-white font-semibold text-sm">
+                            <span id="user-display-email" class="hidden sm:inline"></span>
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        </button>
+                        <div id="user-dropdown" class="absolute right-0 mt-2 w-48 bg-gray-800 rounded-xl shadow-xl py-1 hidden">
+                            <button onclick="handleLogout()" class="block w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-gray-700 rounded-lg">
+                                Sair
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal (EXISTENTE) -->
+    <main class="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+
+        <!-- Seção de Destaque (Hero Stream) -->
+        <section id="live" class="mb-16">
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-gray-100 mb-6 border-b-2 border-purple-500 pb-2">
+                STREAM EM DESTAQUE
+            </h2>
+            <div class="grid md:grid-cols-3 gap-6 bg-gray-800 p-4 rounded-2xl shadow-2xl">
+                <!-- Player/Vídeo Placeholder -->
+                <div class="md:col-span-2 relative aspect-video bg-gray-700 rounded-xl overflow-hidden shadow-xl">
+                    <img src="https://placehold.co/1200x675/1F2937/d1d5db?text=Gameplay+Ao+Vivo" alt="Placeholder do Stream Principal" class="w-full h-full object-cover">
+                    <div class="absolute top-4 left-4 live-tag text-white text-xs font-bold uppercase py-1 px-3 rounded-full">
+                        AO VIVO
+                    </div>
+                </div>
+
+                <!-- Detalhes do Streamer -->
+                <div class="md:col-span-1 p-4 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center space-x-3 mb-4">
+                            <!-- Avatar do Streamer -->
+                            <img src="https://placehold.co/64x64/8b5cf6/ffffff?text=A" alt="Avatar do Streamer" class="w-16 h-16 rounded-full border-4 border-purple-500">
+                            <div>
+                                <h3 class="text-xl sm:text-2xl font-bold text-indigo-400">StreamerAlpha</h3>
+                                <p class="text-sm text-gray-400">@alpha_gaming</p>
+                            </div>
+                        </div>
+                        <h1 class="text-xl sm:text-3xl font-extrabold text-gray-50 leading-tight mb-3">
+                            Dominando o Jogo X: Rumo ao Topo!
+                        </h1>
+                        <p class="text-gray-300 mb-4 text-sm">
+                            Hoje é dia de push! Venha conferir as táticas e interagir no chat. Estamos jogando na dificuldade máxima.
+                        </p>
+                    </div>
+                    
+                    <div class="space-y-3">
+                        <div class="flex items-center text-red-400 font-bold">
+                            <svg class="w-5 h-5 mr-1" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"></path></svg>
+                            <span class="text-lg">4.2k Espectadores</span>
+                        </div>
+                        <button class="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 rounded-xl text-lg neon-hover">
+                            Acessar o Chat
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Seção de Categorias Populares -->
+        <section id="categorias" class="mb-16">
+            <h2 class="text-2xl sm:text-3xl font-bold text-gray-100 mb-6 border-b-2 border-indigo-500 pb-2">
+                Categorias Populares
+            </h2>
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+                <!-- Cartões de Categoria (Omitidos para brevidade, mas o layout está ok) -->
+                <a href="#" class="bg-gray-800 p-4 rounded-xl text-center neon-hover shadow-lg block">
+                    <svg class="w-8 h-8 sm:w-10 sm:h-10 mx-auto mb-2 text-red-500" fill="currentColor" viewBox="0 0 20 20"><path d="M10 2a8 8 0 100 16 8 8 0 000-16zM6 10a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1z"></path></svg>
+                    <p class="font-semibold text-sm text-gray-200">Ação / FPS</p>
+                    <p class="text-xs text-gray-400">25.4k Canais</p>
+                </a>
+                <a href="#" class="bg-gray-800 p-4 rounded-xl text-center neon-hover shadow-lg block">
+                    <svg class="w-8 h-8 sm:w-10 sm:h-10 mx-auto mb-2 text-green-500" fill="currentColor" viewBox="0 0 20 20"><path d="M10 2a8 8 0 100 16 8 8 0 000-16zM9 9a1 1 0 000 2h2a1 1 0 100-2H9z"></path></svg>
+                    <p class="font-semibold text-sm text-gray-200">RPG Clássico</p>
+                    <p class="text-xs text-gray-400">18.1k Canais</p>
+                </a>
+                <a href="#" class="bg-gray-800 p-4 rounded-xl text-center neon-hover shadow-lg block">
+                    <svg class="w-8 h-8 sm:w-10 sm:h-10 mx-auto mb-2 text-yellow-500" fill="currentColor" viewBox="0 0 20 20"><path d="M10 2a8 8 0 100 16 8 8 0 000-16zM7 9a1 1 0 011-1h4a1 1 0 110 2H8a1 1 0 01-1-1z"></path></svg>
+                    <p class="font-semibold text-sm text-gray-200">E-Sports</p>
+                    <p class="text-xs text-gray-400">12.9k Canais</p>
+                </a>
+                <a href="#" class="bg-gray-800 p-4 rounded-xl text-center neon-hover shadow-lg block">
+                    <svg class="w-8 h-8 sm:w-10 sm:h-10 mx-auto mb-2 text-pink-500" fill="currentColor" viewBox="0 0 20 20"><path d="M10 2a8 8 0 100 16 8 8 0 000-16zM5 9a1 1 0 011-1h8a1 1 0 110 2H6a1 1 0 01-1-1z"></path></svg>
+                    <p class="font-semibold text-sm text-gray-200">Música & Arte</p>
+                    <p class="text-xs text-gray-400">8.7k Canais</p>
+                </a>
+                <a href="#" class="bg-gray-800 p-4 rounded-xl text-center neon-hover shadow-lg block">
+                    <svg class="w-8 h-8 sm:w-10 sm:h-10 mx-auto mb-2 text-blue-500" fill="currentColor" viewBox="0 0 20 20"><path d="M10 2a8 8 0 100 16 8 8 0 000-16zM8 9a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1z"></path></svg>
+                    <p class="font-semibold text-sm text-gray-200">Bate-Papo</p>
+                    <p class="text-xs text-gray-400">15.2k Canais</p>
+                </a>
+                <a href="#" class="bg-gray-800 p-4 rounded-xl text-center neon-hover shadow-lg block">
+                    <svg class="w-8 h-8 sm:w-10 sm:h-10 mx-auto mb-2 text-indigo-500" fill="currentColor" viewBox="0 0 20 20"><path d="M10 2a8 8 0 100 16 8 8 0 000-16zM6 9a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1z"></path></svg>
+                    <p class="font-semibold text-sm text-gray-200">Programação</p>
+                    <p class="text-xs text-gray-400">6.1k Canais</p>
+                </a>
+            </div>
+        </section>
+
+        <!-- Seção de Streams Recomendados (Omitido para brevidade, layout ok) -->
+        <section class="mb-16">
+            <h2 class="text-2xl sm:text-3xl font-bold text-gray-100 mb-6 border-b-2 border-purple-500 pb-2">
+                Streams Recomendados
+            </h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                
+                <!-- Cards de Stream -->
+                <a href="#" class="block bg-gray-800 rounded-xl overflow-hidden shadow-lg neon-hover">
+                    <div class="relative aspect-video">
+                        <img src="https://placehold.co/600x337/111827/d1d5db?text=RP+Aventura" alt="Thumbnail do Stream" class="w-full h-full object-cover">
+                        <span class="absolute bottom-2 left-2 bg-red-600 text-white text-xs font-bold px-2 py-0.5 rounded">AO VIVO</span>
+                        <span class="absolute bottom-2 right-2 bg-black bg-opacity-70 text-white text-xs font-medium px-2 py-0.5 rounded">3.1K</span>
+                    </div>
+                    <div class="p-4">
+                        <h3 class="text-lg font-bold text-gray-100 truncate">Nova Missão de RPG: O Despertar da Sombras</h3>
+                        <p class="text-sm text-indigo-400 font-semibold mt-1">GamerDelta</p>
+                        <p class="text-xs text-gray-400 mt-0.5">Categoria: RPG</p>
+                    </div>
+                </a>
+                <a href="#" class="block bg-gray-800 rounded-xl overflow-hidden shadow-lg neon-hover">
+                    <div class="relative aspect-video">
+                        <img src="https://placehold.co/600x337/111827/d1d5db?text=Desenho+Digital" alt="Thumbnail do Stream" class="w-full h-full object-cover">
+                        <span class="absolute bottom-2 left-2 bg-red-600 text-white text-xs font-bold px-2 py-0.5 rounded">AO VIVO</span>
+                        <span class="absolute bottom-2 right-2 bg-black bg-opacity-70 text-white text-xs font-medium px-2 py-0.5 rounded">1.5K</span>
+                    </div>
+                    <div class="p-4">
+                        <h3 class="text-lg font-bold text-gray-100 truncate">Live de Arte: Criando um Personagem do Zero</h3>
+                        <p class="text-sm text-purple-400 font-semibold mt-1">ArteMestra</p>
+                        <p class="text-xs text-gray-400 mt-0.5">Categoria: Arte & Design</p>
+                    </div>
+                </a>
+                <a href="#" class="block bg-gray-800 rounded-xl overflow-hidden shadow-lg neon-hover">
+                    <div class="relative aspect-video">
+                        <img src="https://placehold.co/600x337/111827/d1d5db?text=Futebol+Virtual" alt="Thumbnail do Stream" class="w-full h-full object-cover">
+                        <span class="absolute bottom-2 left-2 bg-gray-600 text-white text-xs font-bold px-2 py-0.5 rounded">OFFLINE</span>
+                        <span class="absolute bottom-2 right-2 bg-black bg-opacity-70 text-white text-xs font-medium px-2 py-0.5 rounded">VOD</span>
+                    </div>
+                    <div class="p-4">
+                        <h3 class="text-lg font-bold text-gray-100 truncate">VOD: Final do Campeonato de Esportes 2024</h3>
+                        <p class="text-sm text-indigo-400 font-semibold mt-1">ProGamerBR</p>
+                        <p class="text-xs text-gray-400 mt-0.5">Categoria: Esportes</p>
+                    </div>
+                </a>
+                <a href="#" class="block bg-gray-800 rounded-xl overflow-hidden shadow-lg neon-hover">
+                    <div class="relative aspect-video">
+                        <img src="https://placehold.co/600x337/111827/d1d5db?text=Code+Review" alt="Thumbnail do Stream" class="w-full h-full object-cover">
+                        <span class="absolute bottom-2 left-2 bg-red-600 text-white text-xs font-bold px-2 py-0.5 rounded">AO VIVO</span>
+                        <span class="absolute bottom-2 right-2 bg-black bg-opacity-70 text-white text-xs font-medium px-2 py-0.5 rounded">800</span>
+                    </div>
+                    <div class="p-4">
+                        <h3 class="text-lg font-bold text-gray-100 truncate">Sessão de Code Review com a Comunidade</h3>
+                        <p class="text-sm text-purple-400 font-semibold mt-1">TechMentor</p>
+                        <p class="text-xs text-gray-400 mt-0.5">Categoria: Programação</p>
+                    </div>
+                </a>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Rodapé (EXISTENTE) -->
+    <footer class="bg-gray-800 border-t border-gray-700 mt-12" id="comunidade">
+        <div class="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+            <div class="text-center text-gray-400 text-sm space-y-2">
+                <p>&copy; 2024 Casa do Stream. Todos os direitos reservados.</p>
+                <div class="flex justify-center space-x-4">
+                    <a href="#" class="hover:text-purple-400 transition duration-200">Termos de Uso</a>
+                    <a href="#" class="hover:text-purple-400 transition duration-200">Política de Privacidade</a>
+                    <a href="#" class="hover:text-purple-400 transition duration-200">Contato</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- WIDGET DE CHAT COM IA -->
+    <div id="chat-widget">
+        <!-- Painel de Chat -->
+        <div id="chat-panel">
+            <!-- Cabeçalho do Chat -->
+            <div class="p-3 bg-indigo-600 text-white font-bold text-lg flex justify-between items-center rounded-t-xl shadow-md">
+                <span>Assistente CS. (IA)</span>
+                <button onclick="toggleChat()" class="text-white hover:text-gray-200 transition duration-150">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            
+            <!-- Corpo das Mensagens -->
+            <div id="chat-messages" class="flex-grow p-4 overflow-y-auto space-y-4">
+                <div class="flex justify-start static-welcome">
+                    <div class="p-3 text-sm text-white chat-message-ai max-w-[80%]">
+                        Olá! Sou seu assistente de IA. Posso te ajudar a encontrar streams, jogos ou informações sobre a "Casa do Stream".
+                    </div>
+                </div>
+                <!-- Indicador de carregamento da IA -->
+                <div id="ai-loading" class="hidden flex justify-start">
+                    <div class="p-3 text-sm text-white chat-message-ai max-w-[80%]">
+                        <div class="flex items-center space-x-2">
+                            <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                            <span>Digitando...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Formulário de Input -->
+            <div class="p-3 border-t border-gray-600">
+                <form id="chat-form" class="flex space-x-2">
+                    <input type="text" id="chat-input" placeholder="Pergunte algo à IA..." class="flex-grow p-2 bg-gray-700 text-white rounded-lg focus:ring-purple-500 focus:outline-none">
+                    <button type="submit" id="send-button" class="bg-purple-600 hover:bg-purple-700 text-white p-2 rounded-lg neon-hover">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M12 5l7 7-7 7"></path></svg>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Botão Flutuante para Abrir o Chat -->
+        <button id="chat-toggle-button" onclick="toggleChat()" class="bg-purple-600 hover:bg-purple-700 text-white p-4 rounded-full shadow-2xl neon-hover">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 4v-4z"></path></svg>
+        </button>
+    </div>
+
+    <script type="module">
+        // Importa módulos do Firebase
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        // ADICIONADO: signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword
+        import { getAuth, signInWithCustomToken, onAuthStateChanged, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, addDoc, onSnapshot, collection, query, orderBy, serverTimestamp, setLogLevel, limit } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Variáveis globais obrigatórias
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        let app, db, auth;
+        let userId = null;
+        let unsubscribeChat = null; // Para gerenciar a subscrição do chat
+
+        // Elementos UI de Autenticação
+        const authModal = document.getElementById('auth-modal');
+        const loginForm = document.getElementById('login-form');
+        const registerForm = document.getElementById('register-form');
+        const authButton = document.getElementById('auth-button');
+        const userMenu = document.getElementById('user-menu');
+        const userDisplayEmail = document.getElementById('user-display-email');
+        const userDropdown = document.getElementById('user-dropdown');
+        const userDropdownToggle = document.getElementById('user-dropdown-toggle');
+        const notificationBox = document.getElementById('notification-box');
+
+        // Elementos UI de Chat
+        const chatPanel = document.getElementById('chat-panel');
+        const chatToggleButton = document.getElementById('chat-toggle-button');
+        const chatForm = document.getElementById('chat-form');
+        const chatInput = document.getElementById('chat-input');
+        const chatMessagesDiv = document.getElementById('chat-messages');
+        const aiLoadingIndicator = document.getElementById('ai-loading');
+
+        // --- Funções de Notificação ---
+        function showNotification(message, isError = true) {
+            notificationBox.textContent = message;
+            notificationBox.className = `shadow-xl notification-show ${isError ? 'notification-error' : 'notification-success'}`;
+            setTimeout(() => {
+                notificationBox.classList.remove('notification-show');
+            }, 5000);
+        }
+
+        // --- Funções de Modal e UI de Autenticação ---
+        window.openAuthModal = function() {
+            authModal.style.display = 'flex';
+        }
+
+        window.closeAuthModal = function() {
+            authModal.style.display = 'none';
+        }
+
+        window.showTab = function(tabName) {
+            document.querySelectorAll('.auth-tab').forEach(tab => tab.classList.add('hidden'));
+            document.getElementById(`${tabName}-form`).classList.remove('hidden');
+
+            document.querySelectorAll('[id^="tab-"]').forEach(tab => {
+                tab.classList.remove('border-indigo-500', 'text-indigo-400');
+                tab.classList.add('border-transparent', 'text-gray-400');
+            });
+            document.getElementById(`tab-${tabName}`).classList.remove('border-transparent', 'text-gray-400');
+            document.getElementById(`tab-${tabName}`).classList.add('border-indigo-500', 'text-indigo-400');
+        }
+        
+        // Inicializa o dropdown do usuário
+        userDropdownToggle.addEventListener('click', () => {
+            userDropdown.classList.toggle('hidden');
+        });
+
+        // Fecha o dropdown se clicar fora
+        document.addEventListener('click', (event) => {
+            if (!userMenu.contains(event.target) && !userDropdown.classList.contains('hidden')) {
+                userDropdown.classList.add('hidden');
+            }
+        });
+
+
+        // Atualiza a UI com base no status de login
+        function updateUserUI(user) {
+            if (user) {
+                // Logado
+                authButton.classList.add('hidden');
+                userMenu.classList.remove('hidden');
+                userDisplayEmail.textContent = user.email || "Usuário Logado";
+                showNotification(`Bem-vindo, ${user.email || 'Usuário'}!`, false);
+            } else {
+                // Deslogado
+                authButton.classList.remove('hidden');
+                userMenu.classList.add('hidden');
+                userDropdown.classList.add('hidden'); // Garante que o dropdown esteja fechado
+            }
+        }
+
+        // --- Lógica de Autenticação ---
+
+        // Cadastro
+        registerForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('register-email').value;
+            const password = document.getElementById('register-password').value;
+
+            try {
+                await createUserWithEmailAndPassword(auth, email, password);
+                closeAuthModal(); // onAuthStateChanged cuidará da atualização da UI
+                showNotification("Cadastro realizado com sucesso! Você está logado.", false);
+            } catch (error) {
+                console.error("Erro no cadastro:", error);
+                const message = error.code.includes('weak-password') ? "A senha deve ter no mínimo 6 caracteres." : 
+                                error.code.includes('email-already-in-use') ? "Este e-mail já está em uso." : 
+                                "Erro ao cadastrar. Verifique o e-mail e senha.";
+                showNotification(message, true);
+            }
+        });
+
+        // Login
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+
+            try {
+                await signInWithEmailAndPassword(auth, email, password);
+                closeAuthModal(); // onAuthStateChanged cuidará da atualização da UI
+            } catch (error) {
+                console.error("Erro no login:", error);
+                const message = error.code.includes('wrong-password') || error.code.includes('user-not-found') ? 
+                                "E-mail ou senha incorretos." : "Erro ao fazer login. Tente novamente.";
+                showNotification(message, true);
+            }
+        });
+
+        // Logout
+        window.handleLogout = async function() {
+            try {
+                await signOut(auth);
+                showNotification("Você foi desconectado.", false);
+                // onAuthStateChanged cuidará da atualização da UI
+            } catch (error) {
+                console.error("Erro ao fazer logout:", error);
+                showNotification("Erro ao desconectar. Tente novamente.", true);
+            }
+        }
+
+
+        // --- Funções de Inicialização e Chat (AJUSTADAS) ---
+
+        async function initFirebase() {
+            try {
+                if (Object.keys(firebaseConfig).length === 0) {
+                     console.error("Firebase config is empty. Cannot initialize.");
+                     return;
+                }
+                app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                // 1. Tenta autenticar com token customizado (Requisito do Canvas)
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken).catch(e => {
+                        console.error("Falha ao usar initialAuthToken:", e);
+                        // Se falhar, continua para onAuthStateChanged
+                    });
+                }
+                
+                // 2. Monitora o estado de autenticação
+                onAuthStateChanged(auth, (user) => {
+                    userId = user ? user.uid : null;
+                    updateUserUI(user);
+                    
+                    if (unsubscribeChat) {
+                        unsubscribeChat(); // Desliga a escuta anterior
+                    }
+                    if (userId) {
+                         listenForMessages(); // Inicia a escuta com o novo userId
+                    }
+                });
+
+            } catch (error) {
+                console.error("Erro na inicialização do Firebase ou autenticação:", error);
+            }
+        }
+
+        // Função para alternar a visibilidade do painel de chat
+        window.toggleChat = function() {
+            const isHidden = chatPanel.style.display === 'none' || chatPanel.style.display === '';
+            if (!userId) {
+                showNotification("Você precisa estar logado para usar o assistente de IA.", true);
+                openAuthModal();
+                return;
+            }
+            
+            chatPanel.style.display = isHidden ? 'flex' : 'none';
+            chatToggleButton.style.display = isHidden ? 'none' : 'block';
+            if (isHidden) {
+                chatMessagesDiv.scrollTop = chatMessagesDiv.scrollHeight;
+                chatInput.focus();
+            }
+        }
+
+        // Função para escutar mensagens do Firestore em tempo real
+        function listenForMessages() {
+            if (!db || !userId) {
+                // Esta função só deve ser chamada quando userId estiver definido
+                return;
+            }
+
+            // O caminho do chat agora é ligado ao userId do usuário logado
+            const chatPath = `/artifacts/${appId}/users/${userId}/chat_messages`;
+            const messagesCollectionRef = collection(db, chatPath);
+            const q = query(messagesCollectionRef, orderBy('timestamp'), limit(50));
+
+            // Salva a função de desinscrição para que possamos desligá-la ao trocar de usuário
+            unsubscribeChat = onSnapshot(q, (snapshot) => {
+                const messages = [];
+                snapshot.forEach(doc => {
+                    const data = doc.data();
+                    messages.push({
+                        id: doc.id,
+                        role: data.role,
+                        text: data.text,
+                        timestamp: data.timestamp
+                    });
+                });
+                renderMessages(messages);
+            }, (error) => {
+                console.error("Erro ao escutar mensagens do Firestore:", error);
+            });
+        }
+
+        // Função para renderizar as mensagens na interface (mantida)
+        function renderMessages(messages) {
+            // 1. Remove todas as mensagens dinâmicas
+            Array.from(chatMessagesDiv.querySelectorAll(':not(.static-welcome)')).forEach(el => el.remove());
+
+            // 2. Cria e anexa as novas mensagens
+            messages.forEach(msg => {
+                const isUser = msg.role === 'user';
+                const messageContainer = document.createElement('div');
+                messageContainer.className = `flex ${isUser ? 'justify-end' : 'justify-start'}`;
+
+                const messageBubble = document.createElement('div');
+                messageBubble.className = `p-3 text-sm text-white max-w-[80%] ${isUser ? 'chat-message-user' : 'chat-message-ai'}`;
+                messageBubble.innerHTML = msg.text.replace(/\n/g, '<br>');
+
+                messageContainer.appendChild(messageBubble);
+                chatMessagesDiv.appendChild(messageContainer);
+            });
+            
+            // 3. Adiciona o indicador de loading no final, se estiver visível
+            if (!aiLoadingIndicator.classList.contains('hidden')) {
+                chatMessagesDiv.appendChild(aiLoadingIndicator);
+            }
+
+            // 4. Rola para a última mensagem
+            chatMessagesDiv.scrollTop = chatMessagesDiv.scrollHeight;
+        }
+
+        // Função para enviar uma mensagem para o Firestore (mantida)
+        async function sendMessage(role, text) {
+            if (!db || !userId) {
+                console.error("Erro: Usuário não autenticado para enviar mensagem.");
+                showNotification("Você precisa estar logado para usar o chat.", true);
+                return;
+            }
+            const chatPath = `/artifacts/${appId}/users/${userId}/chat_messages`;
+            try {
+                await addDoc(collection(db, chatPath), {
+                    role: role,
+                    text: text,
+                    timestamp: serverTimestamp()
+                });
+            } catch (error) {
+                console.error("Erro ao salvar mensagem no Firestore:", error);
+            }
+        }
+
+        // Função para chamar a API Gemini (mantida)
+        async function getAiResponse(userQuery) {
+            const systemPrompt = "Você é o Assistente da Casa do Stream (CS). Seu objetivo é ser útil e amigável. Responda em português, focando em ajudar com informações sobre jogos, streaming, categorias do site ou de forma geral. Seja conciso.";
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                tools: [{ "google_search": {} }],
+                systemInstruction: {
+                    parts: [{ text: systemPrompt }]
+                },
+            };
+
+            const maxRetries = 5;
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        if (response.status === 429 && i < maxRetries - 1) {
+                            const delay = Math.pow(2, i) * 1000 + Math.random() * 1000;
+                            await new Promise(resolve => setTimeout(resolve, delay));
+                            continue;
+                        }
+                        throw new Error(`Erro na API: ${response.statusText}`);
+                    }
+
+                    const result = await response.json();
+                    const aiText = result.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                    if (aiText) {
+                        return aiText;
+                    } else {
+                        throw new Error("Resposta da IA vazia ou mal formatada.");
+                    }
+
+                } catch (error) {
+                    console.error("Erro durante a chamada da API Gemini:", error);
+                    if (i === maxRetries - 1) {
+                        return "Desculpe, não consegui processar sua solicitação no momento. Tente novamente mais tarde.";
+                    }
+                }
+            }
+        }
+
+        // Handler do formulário de chat (mantido)
+        chatForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const userText = chatInput.value.trim();
+            if (!userText || !userId) {
+                showNotification("Você precisa estar logado para enviar mensagens.", true);
+                openAuthModal();
+                return;
+            }
+
+            chatInput.value = '';
+            chatInput.disabled = true;
+            document.getElementById('send-button').disabled = true;
+
+            await sendMessage('user', userText);
+
+            chatMessagesDiv.appendChild(aiLoadingIndicator);
+            aiLoadingIndicator.classList.remove('hidden');
+            chatMessagesDiv.scrollTop = chatMessagesDiv.scrollHeight;
+
+            const aiResponse = await getAiResponse(userText);
+
+            aiLoadingIndicator.classList.add('hidden');
+
+            await sendMessage('ai', aiResponse);
+
+            chatInput.disabled = false;
+            document.getElementById('send-button').disabled = false;
+            chatInput.focus();
+        });
+
+        // Inicia a aplicação
+        window.onload = initFirebase;
+    </script>
+</body>
+</html>
